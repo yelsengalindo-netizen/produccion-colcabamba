@@ -18,7 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
   <script>
     tailwind.config = {
@@ -63,18 +63,6 @@
       background: #335377;
     }
 
-    /* Vertical/Angled Header Text for Excel Pivot Days */
-    .vertical-header {
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      text-align: center;
-      white-space: nowrap;
-      padding: 6px 2px;
-      max-height: 80px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-
     .sticky-col-left {
       position: sticky;
       left: 0;
@@ -85,6 +73,116 @@
     /* Matrix grid borders */
     .excel-cell {
       border: 1px solid #233e5b;
+    }
+
+    /* ==========================================
+       ESTILOS DE VISTA PREVIA E IMPRESIÓN A4
+       ========================================== */
+    .a4-paper-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      margin: 0 auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+      padding: 12mm 14mm;
+      box-sizing: border-box;
+      transition: all 0.25s ease;
+    }
+
+    .a4-paper-sheet.landscape {
+      width: 297mm;
+      min-height: 210mm;
+    }
+
+    .a4-paper-sheet.portrait {
+      width: 210mm;
+      min-height: 297mm;
+    }
+
+    /* Tabla limpia optimizada para impresión en papel */
+    .print-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.5px;
+      color: #0f172a;
+    }
+    .print-table th, .print-table td {
+      border: 1px solid #94a3b8;
+      padding: 3px 2px;
+    }
+    .print-table thead th {
+      background-color: #1e293b !important;
+      color: #ffffff !important;
+      font-weight: 700;
+      text-align: center;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-table tr.prof-group-row td {
+      background-color: #e2e8f0 !important;
+      font-weight: 700;
+      color: #0f172a !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-table tfoot tr td {
+      background-color: #fef3c7 !important;
+      font-weight: 800;
+      color: #0f172a !important;
+      border-top: 2px solid #0f172a;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-table td.staff-name-cell {
+      text-align: left;
+      padding-left: 10px;
+      white-space: nowrap;
+      max-width: 175px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .print-table td.prof-name-cell {
+      text-align: left;
+      padding-left: 4px;
+      white-space: nowrap;
+    }
+
+    /* Reglas exclusivas al ejecutar window.print() */
+    @media print {
+      body > *:not(#printPreviewModal) {
+        display: none !important;
+      }
+      #printPreviewModal {
+        position: static !important;
+        display: block !important;
+        background: transparent !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #printModalToolbar {
+        display: none !important;
+      }
+      #printPreviewScrollArea {
+        padding: 0 !important;
+        overflow: visible !important;
+        background: transparent !important;
+      }
+      .a4-paper-sheet {
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        min-height: auto !important;
+      }
+      .print-page-break {
+        page-break-before: always;
+      }
+    }
+  </style>
+  <!-- Etiqueta dinámica para controlar orientación @page -->
+  <style id="dynamicPageOrientationStyle">
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
     }
   </style>
 </head>
@@ -111,9 +209,12 @@
       </div>
 
       <!-- Quick Action Buttons -->
-      <div class="flex items-center space-x-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="openPrintPreview('FULL_REPORT')" class="inline-flex items-center gap-2 px-3.5 py-2 bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs rounded-lg shadow transition" title="Vista previa de todo el dashboard en A4">
+          <i class="fa-solid fa-print text-sm"></i> Imprimir Reporte Completo
+        </button>
         <button id="btnExportExcel" onclick="exportPivotTableToExcel()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-amberAccent-500 hover:bg-amberAccent-600 text-slate-950 font-bold text-xs rounded-lg shadow transition">
-          <i class="fa-solid fa-file-excel text-sm"></i> Exportar Matriz a Excel
+          <i class="fa-solid fa-file-excel text-sm"></i> Exportar Excel
         </button>
         <button onclick="loadInitialDemoData()" class="inline-flex items-center gap-2 px-3 py-2 bg-dashboard-card hover:bg-dashboard-hover border border-dashboard-border text-slate-300 text-xs font-medium rounded-lg shadow transition" title="Recargar datos del repositorio">
           <i class="fa-solid fa-rotate-left"></i> Recargar
@@ -209,49 +310,60 @@
       </div>
     </div>
 
-    <!-- Key Metrics Cards (KPIs) -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex items-center space-x-3">
-        <div class="p-3 bg-dashboard-card text-amberAccent-500 rounded-lg border border-dashboard-border">
-          <i class="fa-solid fa-hospital-user text-xl"></i>
-        </div>
-        <div>
-          <p class="text-xs font-medium text-slate-400">Pacientes Atendidos</p>
-          <h3 id="kpiPacientes" class="text-2xl font-bold text-amberAccent-400">0</h3>
-          <p class="text-[10px] text-slate-500">Personas únicas / día</p>
-        </div>
+    <!-- Key Metrics Cards (KPIs) Section -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i class="fa-solid fa-gauge-high text-amberAccent-500"></i> Resumen Ejecutivo de Indicadores
+        </span>
+        <button onclick="openPrintPreview('KPIS')" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-dashboard-panel hover:bg-dashboard-hover border border-dashboard-border text-slate-200 hover:text-amberAccent-400 text-[11px] font-semibold rounded-md transition shadow-sm" title="Imprimir cuadro de indicadores">
+          <i class="fa-solid fa-print text-amberAccent-500"></i> Imprimir KPIs
+        </button>
       </div>
 
-      <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex items-center space-x-3">
-        <div class="p-3 bg-dashboard-card text-emerald-400 rounded-lg border border-dashboard-border">
-          <i class="fa-solid fa-clipboard-check text-xl"></i>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex items-center space-x-3">
+          <div class="p-3 bg-dashboard-card text-amberAccent-500 rounded-lg border border-dashboard-border">
+            <i class="fa-solid fa-hospital-user text-xl"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-400">Pacientes Atendidos</p>
+            <h3 id="kpiPacientes" class="text-2xl font-bold text-amberAccent-400">0</h3>
+            <p class="text-[10px] text-slate-500">Personas únicas / día</p>
+          </div>
         </div>
-        <div>
-          <p class="text-xs font-medium text-slate-400">Total de Atenciones</p>
-          <h3 id="kpiAtenciones" class="text-2xl font-bold text-white">0</h3>
-          <p class="text-[10px] text-slate-500">Procedimientos/consultas</p>
-        </div>
-      </div>
 
-      <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex items-center space-x-3">
-        <div class="p-3 bg-dashboard-card text-sky-400 rounded-lg border border-dashboard-border">
-          <i class="fa-solid fa-user-nurse text-xl"></i>
+        <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex items-center space-x-3">
+          <div class="p-3 bg-dashboard-card text-emerald-400 rounded-lg border border-dashboard-border">
+            <i class="fa-solid fa-clipboard-check text-xl"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-400">Total de Atenciones</p>
+            <h3 id="kpiAtenciones" class="text-2xl font-bold text-white">0</h3>
+            <p class="text-[10px] text-slate-500">Procedimientos/consultas</p>
+          </div>
         </div>
-        <div>
-          <p class="text-xs font-medium text-slate-400">Personal Activo</p>
-          <h3 id="kpiPersonal" class="text-2xl font-bold text-white">0</h3>
-          <p class="text-[10px] text-slate-500">Profesionales con registro</p>
-        </div>
-      </div>
 
-      <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex items-center space-x-3">
-        <div class="p-3 bg-dashboard-card text-amberAccent-500 rounded-lg border border-dashboard-border">
-          <i class="fa-solid fa-chart-line text-xl"></i>
+        <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex items-center space-x-3">
+          <div class="p-3 bg-dashboard-card text-sky-400 rounded-lg border border-dashboard-border">
+            <i class="fa-solid fa-user-nurse text-xl"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-400">Personal Activo</p>
+            <h3 id="kpiPersonal" class="text-2xl font-bold text-white">0</h3>
+            <p class="text-[10px] text-slate-500">Profesionales con registro</p>
+          </div>
         </div>
-        <div>
-          <p class="text-xs font-medium text-slate-400">Promedio Diario/Prof.</p>
-          <h3 id="kpiPromedio" class="text-2xl font-bold text-amberAccent-400">0</h3>
-          <p class="text-[10px] text-slate-500">Atenciones por día activo</p>
+
+        <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex items-center space-x-3">
+          <div class="p-3 bg-dashboard-card text-amberAccent-500 rounded-lg border border-dashboard-border">
+            <i class="fa-solid fa-chart-line text-xl"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-400">Promedio Diario/Prof.</p>
+            <h3 id="kpiPromedio" class="text-2xl font-bold text-amberAccent-400">0</h3>
+            <p class="text-[10px] text-slate-500">Atenciones por día activo</p>
+          </div>
         </div>
       </div>
     </div>
@@ -276,13 +388,16 @@
           </div>
         </div>
 
-        <div class="flex items-center space-x-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="text-slate-400">Establecimiento:</span>
           <span id="currentEessBadge" class="bg-dashboard-panel text-amberAccent-400 font-bold px-2 py-0.5 rounded border border-dashboard-border">
             MICRORED COLCABAMBA
           </span>
-          <button onclick="toggleExpandAllGroups()" id="btnToggleExpand" class="ml-2 px-2.5 py-1 bg-dashboard-panel hover:bg-dashboard-hover border border-dashboard-border rounded text-[11px] font-semibold text-slate-200 shadow-sm transition">
-            <i class="fa-solid fa-folder-minus mr-1"></i> Plegar/Desplegar Todo
+          <button onclick="toggleExpandAllGroups()" id="btnToggleExpand" class="px-2.5 py-1 bg-dashboard-panel hover:bg-dashboard-hover border border-dashboard-border rounded text-[11px] font-semibold text-slate-200 shadow-sm transition">
+            <i class="fa-solid fa-folder-minus mr-1"></i> Plegar/Desplegar
+          </button>
+          <button onclick="openPrintPreview('PIVOT_TABLE')" class="inline-flex items-center gap-1.5 px-3 py-1 bg-amberAccent-500 hover:bg-amberAccent-600 text-slate-950 font-bold rounded text-[11px] shadow-sm transition" title="Vista previa e impresión A4 de la matriz">
+            <i class="fa-solid fa-print"></i> Imprimir Matriz A4
           </button>
         </div>
       </div>
@@ -324,11 +439,13 @@
       
       <!-- Chart 1: Daily Evolution Line / Bar Chart -->
       <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex flex-col justify-between">
-        <div class="flex items-center justify-between mb-3 border-b border-dashboard-border pb-2">
+        <div class="flex items-center justify-between mb-3 border-b border-dashboard-border pb-2 gap-2">
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center">
             <i class="fa-solid fa-chart-line text-amberAccent-500 mr-2"></i> Evolución Diaria de Producción del Mes
           </h4>
-          <span class="text-[11px] text-slate-400 font-medium">Comparativo diario</span>
+          <button onclick="openPrintPreview('CHART_DAILY')" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-dashboard-card hover:bg-dashboard-hover border border-dashboard-border text-slate-200 hover:text-amberAccent-400 text-[11px] font-semibold rounded transition shrink-0" title="Imprimir este gráfico">
+            <i class="fa-solid fa-print text-amberAccent-500"></i> Imprimir
+          </button>
         </div>
         <div class="relative h-64 w-full">
           <canvas id="chartEvolucionDiaria"></canvas>
@@ -337,11 +454,13 @@
 
       <!-- Chart 2: Production by Profession (Doughnut Chart) -->
       <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex flex-col justify-between">
-        <div class="flex items-center justify-between mb-3 border-b border-dashboard-border pb-2">
+        <div class="flex items-center justify-between mb-3 border-b border-dashboard-border pb-2 gap-2">
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center">
             <i class="fa-solid fa-chart-pie text-amberAccent-500 mr-2"></i> Distribución de Atenciones por Profesión
           </h4>
-          <span class="text-[11px] text-slate-400 font-medium">% del total</span>
+          <button onclick="openPrintPreview('CHART_PIE')" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-dashboard-card hover:bg-dashboard-hover border border-dashboard-border text-slate-200 hover:text-amberAccent-400 text-[11px] font-semibold rounded transition shrink-0" title="Imprimir este gráfico">
+            <i class="fa-solid fa-print text-amberAccent-500"></i> Imprimir
+          </button>
         </div>
         <div class="relative h-64 w-full flex items-center justify-center">
           <canvas id="chartProfesionPie"></canvas>
@@ -350,11 +469,13 @@
 
       <!-- Chart 3: Horizontal Bar Chart - Top Production by Personnel -->
       <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex flex-col justify-between">
-        <div class="flex items-center justify-between mb-3 border-b border-dashboard-border pb-2">
+        <div class="flex items-center justify-between mb-3 border-b border-dashboard-border pb-2 gap-2">
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center">
             <i class="fa-solid fa-ranking-star text-amberAccent-500 mr-2"></i> Top Personal con Mayor Producción
           </h4>
-          <span class="text-[11px] text-slate-400 font-medium">Top 10 profesionales</span>
+          <button onclick="openPrintPreview('CHART_TOP')" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-dashboard-card hover:bg-dashboard-hover border border-dashboard-border text-slate-200 hover:text-amberAccent-400 text-[11px] font-semibold rounded transition shrink-0" title="Imprimir este gráfico">
+            <i class="fa-solid fa-print text-amberAccent-500"></i> Imprimir
+          </button>
         </div>
         <div class="relative h-64 w-full">
           <canvas id="chartTopPersonal"></canvas>
@@ -363,11 +484,13 @@
 
       <!-- Chart 4: Patients vs Total Attentions Comparison -->
       <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex flex-col justify-between">
-        <div class="flex items-center justify-between mb-3 border-b border-dashboard-border pb-2">
+        <div class="flex items-center justify-between mb-3 border-b border-dashboard-border pb-2 gap-2">
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center">
             <i class="fa-solid fa-code-compare text-amberAccent-500 mr-2"></i> Pacientes Atendidos vs Total Atenciones por EESS
           </h4>
-          <span class="text-[11px] text-slate-400 font-medium">Relación de concentración</span>
+          <button onclick="openPrintPreview('CHART_COMPARE')" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-dashboard-card hover:bg-dashboard-hover border border-dashboard-border text-slate-200 hover:text-amberAccent-400 text-[11px] font-semibold rounded transition shrink-0" title="Imprimir este gráfico">
+            <i class="fa-solid fa-print text-amberAccent-500"></i> Imprimir
+          </button>
         </div>
         <div class="relative h-64 w-full">
           <canvas id="chartEessCompare"></canvas>
@@ -385,6 +508,58 @@
       <p class="text-[11px] text-amberAccent-400 font-semibold">Estadística: Yelsin Galindo</p>
     </div>
   </footer>
+
+  <!-- =====================================================================
+       MODAL DE VISTA PREVIA E IMPRESIÓN PROFESIONAL EN FORMATO A4
+       ===================================================================== -->
+  <div id="printPreviewModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex flex-col">
+    
+    <!-- Barra de herramientas superior del Modal (No se imprime) -->
+    <div id="printModalToolbar" class="bg-dashboard-panel border-b border-dashboard-border px-6 py-3 flex flex-wrap items-center justify-between gap-4 shadow-lg shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-amberAccent-500/20 text-amberAccent-400 rounded-lg border border-amberAccent-500/40">
+          <i class="fa-solid fa-file-pdf text-lg"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            VISTA PREVIA DE IMPRESIÓN (FORMATO A4)
+            <span id="previewSectionBadge" class="text-[11px] bg-sky-500/20 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded font-semibold">Matriz Pivot</span>
+          </h3>
+          <p class="text-[11px] text-slate-400">Verifica el encabezado, los filtros aplicados y la distribución en la hoja antes de imprimir.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Selector de Orientación A4 -->
+        <div class="flex items-center bg-dashboard-card border border-dashboard-border rounded-lg p-1 text-xs">
+          <button id="btnOrientLandscape" onclick="setPrintOrientation('landscape')" class="px-3 py-1.5 rounded-md font-bold bg-amberAccent-500 text-slate-950 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-panorama"></i> A4 Horizontal
+          </button>
+          <button id="btnOrientPortrait" onclick="setPrintOrientation('portrait')" class="px-3 py-1.5 rounded-md font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5">
+            <i class="fa-solid fa-file"></i> A4 Vertical
+          </button>
+        </div>
+
+        <!-- Botón Imprimir Real -->
+        <button onclick="executeBrowserPrint()" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs rounded-lg shadow-md transition">
+          <i class="fa-solid fa-print text-sm"></i> Imprimir / Guardar PDF
+        </button>
+
+        <!-- Botón Cerrar Vista Previa -->
+        <button onclick="closePrintPreview()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 font-bold text-xs rounded-lg transition">
+          <i class="fa-solid fa-xmark text-sm"></i> Cerrar
+        </button>
+      </div>
+    </div>
+
+    <!-- Área desplazable donde se renderiza la hoja A4 blanca -->
+    <div id="printPreviewScrollArea" class="flex-1 overflow-auto p-6 sm:p-10 bg-slate-900/80">
+      <div id="a4PaperSheet" class="a4-paper-sheet landscape">
+        <!-- Contenido dinámico inyectado por JS -->
+      </div>
+    </div>
+
+  </div>
 
   <script>
     // Configuración global de colores para Chart.js
@@ -411,20 +586,24 @@
     // Charts instances
     let chartDaily, chartPie, chartTop, chartCompare;
 
+    // Current print target & orientation
+    let currentPrintTarget = 'PIVOT_TABLE';
+    let currentPrintOrientation = 'landscape';
+
     // Month mappings
     const MONTH_NAMES = [
-      { id: "Ene", num: 1, label: "ENE", aliases: ["ENE", "ENERO", "JAN", "JANUARY", "1", "01"] },
-      { id: "Feb", num: 2, label: "FEB", aliases: ["FEB", "FEBRERO", "FEBRUARY", "2", "02"] },
-      { id: "Mar", num: 3, label: "MAR", aliases: ["MAR", "MARZO", "MARCH", "3", "03"] },
-      { id: "Abr", num: 4, label: "ABR", aliases: ["ABR", "ABRIL", "APR", "APRIL", "4", "04"] },
-      { id: "May", num: 5, label: "MAY", aliases: ["MAY", "MAYO", "5", "05"] },
-      { id: "Jun", num: 6, label: "JUN", aliases: ["JUN", "JUNIO", "JUNE", "6", "06"] },
-      { id: "Jul", num: 7, label: "JUL", aliases: ["JUL", "JULIO", "JULY", "7", "07"] },
-      { id: "Ago", num: 8, label: "AGO", aliases: ["AGO", "AGOSTO", "AUG", "AUGUST", "8", "08"] },
-      { id: "Set", num: 9, label: "SET", aliases: ["SET", "SEP", "SETIEMBRE", "SEPTIEMBRE", "SEPTEMBER", "9", "09"] },
-      { id: "Oct", num: 10, label: "OCT", aliases: ["OCT", "OCTUBRE", "OCTOBER", "10"] },
-      { id: "Nov", num: 11, label: "NOV", aliases: ["NOV", "NOVIEMBRE", "NOVEMBER", "11"] },
-      { id: "Dic", num: 12, label: "DIC", aliases: ["DIC", "DICIEMBRE", "DEC", "DECEMBER", "12"] }
+      { id: "Ene", num: 1, label: "ENE", full: "ENERO", aliases: ["ENE", "ENERO", "JAN", "JANUARY", "1", "01"] },
+      { id: "Feb", num: 2, label: "FEB", full: "FEBRERO", aliases: ["FEB", "FEBRERO", "FEBRUARY", "2", "02"] },
+      { id: "Mar", num: 3, label: "MAR", full: "MARZO", aliases: ["MAR", "MARZO", "MARCH", "3", "03"] },
+      { id: "Abr", num: 4, label: "ABR", full: "ABRIL", aliases: ["ABR", "ABRIL", "APR", "APRIL", "4", "04"] },
+      { id: "May", num: 5, label: "MAY", full: "MAYO", aliases: ["MAY", "MAYO", "5", "05"] },
+      { id: "Jun", num: 6, label: "JUN", full: "JUNIO", aliases: ["JUN", "JUNIO", "JUNE", "6", "06"] },
+      { id: "Jul", num: 7, label: "JUL", full: "JULIO", aliases: ["JUL", "JULIO", "JULY", "7", "07"] },
+      { id: "Ago", num: 8, label: "AGO", full: "AGOSTO", aliases: ["AGO", "AGOSTO", "AUG", "AUGUST", "8", "08"] },
+      { id: "Set", num: 9, label: "SET", full: "SETIEMBRE", aliases: ["SET", "SEP", "SETIEMBRE", "SEPTIEMBRE", "SEPTEMBER", "9", "09"] },
+      { id: "Oct", num: 10, label: "OCT", full: "OCTUBRE", aliases: ["OCT", "OCTUBRE", "OCTOBER", "10"] },
+      { id: "Nov", num: 11, label: "NOV", full: "NOVIEMBRE", aliases: ["NOV", "NOVIEMBRE", "NOVEMBER", "11"] },
+      { id: "Dic", num: 12, label: "DIC", full: "DICIEMBRE", aliases: ["DIC", "DICIEMBRE", "DEC", "DECEMBER", "12"] }
     ];
 
     function parseMonthString(val) {
@@ -434,6 +613,11 @@
         if (m.aliases.includes(str)) return m.id;
       }
       return "Ene";
+    }
+
+    function getFullMonthName(id) {
+      const found = MONTH_NAMES.find(m => m.id === id);
+      return found ? found.full : id.toUpperCase();
     }
 
     // ==========================================
@@ -505,7 +689,6 @@
             monthStr = parseMonthString(parts[0]);
           }
         } else if (typeof dateVal === 'number') {
-          // CORRECCIÓN UTC: Evita el desfasaje por zona horaria de Perú
           const jsDate = new Date(Math.round((dateVal - 25569) * 86400 * 1000));
           dayNum = jsDate.getUTCDate() || 1;
           monthStr = MONTH_NAMES[jsDate.getUTCMonth()] ? MONTH_NAMES[jsDate.getUTCMonth()].id : monthStr;
@@ -707,7 +890,7 @@
     // ==========================================
     // KPIS CALCULATOR
     // ==========================================
-    function updateKPIs() {
+    function calculateCurrentKPIs() {
       let totalPacientes = 0;
       let totalAtenciones = 0;
       const staffSet = new Set();
@@ -724,20 +907,24 @@
       const totalActiveDays = activeDaysSet.size;
       const promedioDiario = totalActiveDays > 0 ? (totalAtenciones / totalActiveDays).toFixed(1) : "0";
 
-      document.getElementById('kpiPacientes').textContent = totalPacientes.toLocaleString('es-PE');
-      document.getElementById('kpiAtenciones').textContent = totalAtenciones.toLocaleString('es-PE');
-      document.getElementById('kpiPersonal').textContent = totalStaff.toLocaleString('es-PE');
-      document.getElementById('kpiPromedio').textContent = promedioDiario;
+      return { totalPacientes, totalAtenciones, totalStaff, promedioDiario };
+    }
+
+    function updateKPIs() {
+      const kpis = calculateCurrentKPIs();
+      document.getElementById('kpiPacientes').textContent = kpis.totalPacientes.toLocaleString('es-PE');
+      document.getElementById('kpiAtenciones').textContent = kpis.totalAtenciones.toLocaleString('es-PE');
+      document.getElementById('kpiPersonal').textContent = kpis.totalStaff.toLocaleString('es-PE');
+      document.getElementById('kpiPromedio').textContent = kpis.promedioDiario;
     }
 
     // ==========================================
-    // PIVOT MATRIX GENERATOR
+    // PIVOT MATRIX DATA & GENERATOR
     // ==========================================
-    function renderPivotMatrix() {
-      const metricField = document.getElementById('pivotMetricSelect').value; // 'PACIENTES_ATENDIDOS_DIA' or 'TOTAL_ATENCIONES_DIA'
+    function buildPivotDataStructure() {
+      const metricField = document.getElementById('pivotMetricSelect').value;
       const isPacMetric = (metricField === 'PACIENTES_ATENDIDOS_DIA');
 
-      // 1. Organize Data into Map: Profession -> Staff -> Day (1-31) -> Sum
       const pivotMap = {};
       const grandTotalByDay = Array(32).fill(0);
       let grandTotalSum = 0;
@@ -753,13 +940,18 @@
           if (!pivotMap[prof][staff]) pivotMap[prof][staff] = Array(32).fill(0);
 
           pivotMap[prof][staff][day] += val;
-          pivotMap[prof][staff][0] += val; // Column 0 stores row total
+          pivotMap[prof][staff][0] += val;
           grandTotalByDay[day] += val;
           grandTotalSum += val;
         }
       });
 
-      // 2. Render Headers
+      return { pivotMap, grandTotalByDay, grandTotalSum, metricField };
+    }
+
+    function renderPivotMatrix() {
+      const { pivotMap, grandTotalByDay, grandTotalSum } = buildPivotDataStructure();
+
       const headerRow = document.getElementById('pivotHeaderRow');
       const subheaderRow = document.getElementById('pivotSubheaderRow');
 
@@ -777,7 +969,6 @@
       }
       subheaderRow.innerHTML = daysSubHeadersHtml;
 
-      // 3. Render Body Rows
       const tbody = document.getElementById('pivotBody');
       tbody.innerHTML = "";
 
@@ -791,7 +982,6 @@
         const staffMap = pivotMap[prof];
         const isCollapsed = collapsedProfessions[prof];
 
-        // Calculate Subtotals for Profession
         const profTotalByDay = Array(32).fill(0);
         Object.values(staffMap).forEach(dayArr => {
           for (let d = 0; d <= 31; d++) {
@@ -799,7 +989,6 @@
           }
         });
 
-        // Profession Group Header Row
         const profTr = document.createElement('tr');
         profTr.className = "bg-dashboard-panel/90 font-bold text-slate-100 hover:bg-dashboard-hover cursor-pointer border-b border-dashboard-border transition";
         profTr.onclick = () => toggleProfessionCollapse(prof);
@@ -820,7 +1009,6 @@
         profTr.innerHTML = profRowHtml;
         tbody.appendChild(profTr);
 
-        // Staff Detail Rows if not collapsed
         if (!isCollapsed) {
           const sortedStaff = Object.keys(staffMap).sort();
           sortedStaff.forEach(staff => {
@@ -846,7 +1034,6 @@
         }
       });
 
-      // 4. Render Footer (Grand Total)
       const tfoot = document.getElementById('pivotFooter');
       let footerHtml = `
         <tr class="bg-amberAccent-500/20 text-amberAccent-400 font-extrabold border-t-2 border-amberAccent-500 text-xs">
@@ -1058,6 +1245,381 @@
       const table = document.getElementById('pivotMatrixTable');
       const wb = XLSX.utils.table_to_book(table, { sheet: "MATRIZ_PRODUCCION" });
       XLSX.writeFile(wb, `PRODUCCION_SALUD_${selectedMonth}_${selectedYear}.xlsx`);
+    }
+
+    // =========================================================================
+    // SISTEMA DE VISTA PREVIA E IMPRESIÓN A4 PROFESIONAL
+    // =========================================================================
+    function openPrintPreview(target) {
+      currentPrintTarget = target;
+      const modal = document.getElementById('printPreviewModal');
+      modal.classList.remove('hidden');
+
+      // Selección inteligente de orientación inicial según el tipo de cuadro
+      if (target === 'PIVOT_TABLE' || target === 'FULL_REPORT') {
+        setPrintOrientation('landscape');
+      } else {
+        setPrintOrientation('portrait');
+      }
+
+      renderA4PreviewContent(target);
+    }
+
+    function closePrintPreview() {
+      document.getElementById('printPreviewModal').classList.add('hidden');
+    }
+
+    function setPrintOrientation(orientation) {
+      currentPrintOrientation = orientation;
+      const sheet = document.getElementById('a4PaperSheet');
+      const btnLand = document.getElementById('btnOrientLandscape');
+      const btnPort = document.getElementById('btnOrientPortrait');
+      const dynamicStyle = document.getElementById('dynamicPageOrientationStyle');
+
+      if (orientation === 'landscape') {
+        sheet.classList.remove('portrait');
+        sheet.classList.add('landscape');
+        btnLand.className = "px-3 py-1.5 rounded-md font-bold bg-amberAccent-500 text-slate-950 transition flex items-center gap-1.5";
+        btnPort.className = "px-3 py-1.5 rounded-md font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5";
+        dynamicStyle.innerHTML = `@page { size: A4 landscape; margin: 10mm; }`;
+      } else {
+        sheet.classList.remove('landscape');
+        sheet.classList.add('portrait');
+        btnPort.className = "px-3 py-1.5 rounded-md font-bold bg-amberAccent-500 text-slate-950 transition flex items-center gap-1.5";
+        btnLand.className = "px-3 py-1.5 rounded-md font-semibold text-slate-300 hover:text-white transition flex items-center gap-1.5";
+        dynamicStyle.innerHTML = `@page { size: A4 portrait; margin: 12mm; }`;
+      }
+    }
+
+    function executeBrowserPrint() {
+      window.print();
+    }
+
+    // Genera una imagen nítida con fondo claro a partir de un gráfico Chart.js
+    function getChartSnapshotDataURL(chartInstance) {
+      if (!chartInstance || !chartInstance.canvas) return '';
+      const srcCanvas = chartInstance.canvas;
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = srcCanvas.width;
+      tempCanvas.height = srcCanvas.height;
+      const tCtx = tempCanvas.getContext('2d');
+
+      // Fondo oscuro elegante igual al del dashboard para conservar contraste de textos claros
+      tCtx.fillStyle = '#112236';
+      tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+      tCtx.drawImage(srcCanvas, 0, 0);
+
+      return tempCanvas.toDataURL('image/png', 1.0);
+    }
+
+    // Construye el encabezado institucional y bloque de filtros activos
+    function buildA4HeaderHTML(reportTitle, subtitle) {
+      const eessLabel = selectedEess === "ALL" ? "TODOS LOS ESTABLECIMIENTOS (MICRORED)" : selectedEess;
+      const profLabel = selectedProfession === "ALL" ? "TODAS LAS PROFESIONES" : selectedProfession;
+      const periodLabel = `${getFullMonthName(selectedMonth)} - ${selectedYear}`;
+      const staffFilterLabel = searchQuery ? searchQuery : "TODO EL PERSONAL";
+      const metricSelect = document.getElementById('pivotMetricSelect');
+      const metricText = metricSelect.options[metricSelect.selectedIndex].text;
+      const now = new Date();
+      const dateGenerated = now.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const timeGenerated = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+
+      return `
+        <!-- Encabezado Institucional -->
+        <div class="border-b-2 border-slate-900 pb-2.5 mb-3 flex justify-between items-start">
+          <div>
+            <div class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">
+              MINISTERIO DE SALUD • DIRESA HUANCAVELICA • RED DE SALUD TAYACAJA
+            </div>
+            <h1 class="text-base font-extrabold text-slate-900 tracking-tight uppercase mt-0.5">
+              MICRORED DE SALUD COLCABAMBA
+            </h1>
+            <h2 class="text-xs font-bold text-amber-700 uppercase mt-0.5">
+              ${reportTitle}
+            </h2>
+            ${subtitle ? `<p class="text-[10px] text-slate-600 mt-0.5">${subtitle}</p>` : ''}
+          </div>
+          <div class="text-right text-[9px] text-slate-600 border border-slate-300 rounded px-2.5 py-1.5 bg-slate-50">
+            <div><span class="font-bold text-slate-800">FECHA EMISIÓN:</span> ${dateGenerated} ${timeGenerated}</div>
+            <div><span class="font-bold text-slate-800">REGISTROS FILTRADOS:</span> ${filteredData.length}</div>
+            <div><span class="font-bold text-slate-800">ÁREA:</span> Estadística e Informática</div>
+          </div>
+        </div>
+
+        <!-- Caja de Filtros Aplicados -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-100 border border-slate-300 rounded p-2 mb-4 text-[9.5px]">
+          <div>
+            <span class="block text-[8px] font-bold text-slate-500 uppercase">Establecimiento (EESS):</span>
+            <span class="font-bold text-slate-900">${eessLabel}</span>
+          </div>
+          <div>
+            <span class="block text-[8px] font-bold text-slate-500 uppercase">Profesión / Especialidad:</span>
+            <span class="font-bold text-slate-900">${profLabel}</span>
+          </div>
+          <div>
+            <span class="block text-[8px] font-bold text-slate-500 uppercase">Periodo Evaluado:</span>
+            <span class="font-bold text-slate-900">${periodLabel}</span>
+          </div>
+          <div>
+            <span class="block text-[8px] font-bold text-slate-500 uppercase">Filtro Personal / Métrica:</span>
+            <span class="font-bold text-slate-900">${staffFilterLabel}</span>
+            <span class="block text-[8px] text-slate-600 truncate">${metricText}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildA4FooterHTML() {
+      return `
+        <div class="mt-6 pt-3 border-t border-slate-300 flex justify-between items-end text-[9px] text-slate-500">
+          <div>
+            <p class="font-semibold text-slate-700">Fuente: Sistema de Información HIS MINSA / PRODUCCION_SQL_DIA</p>
+            <p>Documento generado automáticamente desde el Tablero de Control de Producción - MicroRed Colcabamba.</p>
+          </div>
+          <div class="text-center w-48 pt-6 border-t border-slate-800 text-slate-800 font-bold">
+            Estadística: Yelsin Galindo<br>
+            <span class="font-normal text-[8px] text-slate-600">Responsable de Estadística e Informática</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildKPIsPrintHTML() {
+      const kpis = calculateCurrentKPIs();
+      return `
+        <div class="mb-4">
+          <h3 class="text-[11px] font-extrabold uppercase text-slate-800 border-l-4 border-amber-500 pl-2 mb-2.5">
+            Resumen Ejecutivo de Indicadores de Producción
+          </h3>
+          <div class="grid grid-cols-4 gap-3">
+            <div class="border border-slate-300 rounded-lg p-3 bg-slate-50">
+              <div class="text-[9px] font-bold text-slate-500 uppercase">Pacientes Atendidos</div>
+              <div class="text-xl font-extrabold text-slate-900 my-1">${kpis.totalPacientes.toLocaleString('es-PE')}</div>
+              <div class="text-[8.5px] text-slate-600">Personas únicas atendidas / día</div>
+            </div>
+            <div class="border border-slate-300 rounded-lg p-3 bg-slate-50">
+              <div class="text-[9px] font-bold text-slate-500 uppercase">Total de Atenciones</div>
+              <div class="text-xl font-extrabold text-slate-900 my-1">${kpis.totalAtenciones.toLocaleString('es-PE')}</div>
+              <div class="text-[8.5px] text-slate-600">Consultas y procedimientos</div>
+            </div>
+            <div class="border border-slate-300 rounded-lg p-3 bg-slate-50">
+              <div class="text-[9px] font-bold text-slate-500 uppercase">Personal Activo</div>
+              <div class="text-xl font-extrabold text-slate-900 my-1">${kpis.totalStaff.toLocaleString('es-PE')}</div>
+              <div class="text-[8.5px] text-slate-600">Profesionales con producción</div>
+            </div>
+            <div class="border border-slate-300 rounded-lg p-3 bg-slate-50">
+              <div class="text-[9px] font-bold text-slate-500 uppercase">Promedio Diario / Prof.</div>
+              <div class="text-xl font-extrabold text-slate-900 my-1">${kpis.promedioDiario}</div>
+              <div class="text-[8.5px] text-slate-600">Atenciones por día laborado</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildPivotPrintTableHTML() {
+      const { pivotMap, grandTotalByDay, grandTotalSum, metricField } = buildPivotDataStructure();
+      const metricLabel = metricField === 'PACIENTES_ATENDIDOS_DIA' ? 'PACIENTES ATENDIDOS POR DÍA' : 'TOTAL DE ATENCIONES POR DÍA';
+      const sortedProfessions = Object.keys(pivotMap).sort();
+
+      let daysHeader = '';
+      for (let d = 1; d <= 31; d++) {
+        daysHeader += `<th style="width: 2.1%;">${d}</th>`;
+      }
+
+      let bodyRowsHTML = '';
+      if (sortedProfessions.length === 0) {
+        bodyRowsHTML = `<tr><td colspan="33" class="text-center py-4 text-slate-500">No hay registros para los filtros seleccionados.</td></tr>`;
+      } else {
+        sortedProfessions.forEach(prof => {
+          const staffMap = pivotMap[prof];
+          const isCollapsed = collapsedProfessions[prof];
+
+          const profTotalByDay = Array(32).fill(0);
+          Object.values(staffMap).forEach(dayArr => {
+            for (let d = 0; d <= 31; d++) profTotalByDay[d] += dayArr[d];
+          });
+
+          let profCells = '';
+          for (let d = 1; d <= 31; d++) {
+            const val = profTotalByDay[d];
+            profCells += `<td class="text-center">${val > 0 ? val : ''}</td>`;
+          }
+
+          bodyRowsHTML += `
+            <tr class="prof-group-row">
+              <td class="prof-name-cell">${prof} (${Object.keys(staffMap).length})</td>
+              <td class="text-center">${profTotalByDay[0].toLocaleString('es-PE')}</td>
+              ${profCells}
+            </tr>
+          `;
+
+          if (!isCollapsed) {
+            Object.keys(staffMap).sort().forEach(staff => {
+              const staffDays = staffMap[staff];
+              let staffCells = '';
+              for (let d = 1; d <= 31; d++) {
+                const val = staffDays[d];
+                staffCells += `<td class="text-center">${val > 0 ? val : ''}</td>`;
+              }
+              bodyRowsHTML += `
+                <tr>
+                  <td class="staff-name-cell">${staff}</td>
+                  <td class="text-center font-bold bg-slate-50">${staffDays[0].toLocaleString('es-PE')}</td>
+                  ${staffCells}
+                </tr>
+              `;
+            });
+          }
+        });
+      }
+
+      let grandTotalCells = '';
+      for (let d = 1; d <= 31; d++) {
+        const val = grandTotalByDay[d];
+        grandTotalCells += `<td class="text-center">${val > 0 ? val : ''}</td>`;
+      }
+
+      return `
+        <div class="mb-2">
+          <div class="flex justify-between items-center mb-1.5">
+            <h3 class="text-[11px] font-extrabold uppercase text-slate-800 border-l-4 border-amber-500 pl-2">
+              Matriz Nominal de Producción Diaria — ${metricLabel}
+            </h3>
+            <span class="text-[9px] font-semibold text-slate-500">Mes: ${getFullMonthName(selectedMonth)} ${selectedYear}</span>
+          </div>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th rowspan="2" style="width: 24%; text-align: left; padding-left: 6px;">PROFESIÓN / PERSONAL DE SALUD</th>
+                <th rowspan="2" style="width: 5%;">TOTAL</th>
+                <th colspan="31">DÍAS DEL MES DE ${getFullMonthName(selectedMonth)}</th>
+              </tr>
+              <tr>
+                ${daysHeader}
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyRowsHTML}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td style="text-align: left; padding-left: 6px;">TOTAL GENERAL</td>
+                <td class="text-center">${grandTotalSum.toLocaleString('es-PE')}</td>
+                ${grandTotalCells}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+    }
+
+    function buildSingleChartPrintHTML(title, description, chartInstance) {
+      const imgData = getChartSnapshotDataURL(chartInstance);
+      return `
+        <div class="border border-slate-300 rounded-lg p-4 bg-white mb-4">
+          <h3 class="text-xs font-extrabold uppercase text-slate-900 border-l-4 border-amber-500 pl-2 mb-1">
+            ${title}
+          </h3>
+          <p class="text-[10px] text-slate-600 mb-3">${description}</p>
+          <div class="w-full flex justify-center bg-[#112236] rounded-lg p-3 border border-slate-300">
+            <img src="${imgData}" alt="${title}" style="max-height: 360px; width: auto; max-width: 100%; object-fit: contain;" />
+          </div>
+        </div>
+      `;
+    }
+
+    function renderA4PreviewContent(target) {
+      const sheet = document.getElementById('a4PaperSheet');
+      const badge = document.getElementById('previewSectionBadge');
+      let html = '';
+
+      if (target === 'KPIS') {
+        badge.textContent = 'Indicadores Clave (KPIs)';
+        html += buildA4HeaderHTML('REPORTE DE INDICADORES CLAVE DE PRODUCCIÓN (KPIs)', 'Consolidado estadístico según filtros de segmentación');
+        html += buildKPIsPrintHTML();
+        html += buildA4FooterHTML();
+      } 
+      else if (target === 'PIVOT_TABLE') {
+        badge.textContent = 'Matriz Diaria (Pivot Table)';
+        html += buildA4HeaderHTML('MATRIZ DE PRODUCCIÓN DIARIA DEL PERSONAL DE SALUD', 'Detalle nominal por profesión y días calendario del mes');
+        html += buildPivotPrintTableHTML();
+        html += buildA4FooterHTML();
+      } 
+      else if (target === 'CHART_DAILY') {
+        badge.textContent = 'Gráfico: Evolución Diaria';
+        html += buildA4HeaderHTML('EVOLUCIÓN DIARIA DE PRODUCCIÓN DEL MES', 'Comparativo diario entre pacientes atendidos y total de atenciones');
+        html += buildSingleChartPrintHTML(
+          'Evolución Diaria de Producción del Mes',
+          'Tendencia diaria de atenciones registradas en el establecimiento y periodo seleccionado.',
+          chartDaily
+        );
+        html += buildA4FooterHTML();
+      } 
+      else if (target === 'CHART_PIE') {
+        badge.textContent = 'Gráfico: Distribución por Profesión';
+        html += buildA4HeaderHTML('DISTRIBUCIÓN DE ATENCIONES POR PROFESIÓN', 'Participación porcentual y volumen de producción por grupo ocupacional');
+        html += buildSingleChartPrintHTML(
+          'Distribución de Atenciones por Profesión',
+          'Proporción de atenciones realizadas según la especialidad o grupo profesional.',
+          chartPie
+        );
+        html += buildA4FooterHTML();
+      } 
+      else if (target === 'CHART_TOP') {
+        badge.textContent = 'Gráfico: Top Personal';
+        html += buildA4HeaderHTML('RANKING DE PRODUCCIÓN POR PERSONAL DE SALUD', 'Top 10 profesionales con mayor volumen de atenciones en el periodo');
+        html += buildSingleChartPrintHTML(
+          'Top Personal con Mayor Producción',
+          'Listado ordenado de los 10 profesionales con mayor cantidad de atenciones acumuladas.',
+          chartTop
+        );
+        html += buildA4FooterHTML();
+      } 
+      else if (target === 'CHART_COMPARE') {
+        badge.textContent = 'Gráfico: Comparativo EESS';
+        html += buildA4HeaderHTML('COMPARATIVO POR ESTABLECIMIENTO DE SALUD', 'Relación entre pacientes atendidos y total de atenciones por IPRESS');
+        html += buildSingleChartPrintHTML(
+          'Pacientes Atendidos vs Total Atenciones por EESS',
+          'Comparación de concentración de atenciones por cada establecimiento de salud filtrado.',
+          chartCompare
+        );
+        html += buildA4FooterHTML();
+      } 
+      else if (target === 'FULL_REPORT') {
+        badge.textContent = 'Reporte Completo A4';
+        html += buildA4HeaderHTML('INFORME INTEGRAL DE PRODUCCIÓN DEL PERSONAL DE SALUD', 'Incluye indicadores clave, matriz nominal diaria y análisis gráfico');
+        html += buildKPIsPrintHTML();
+        html += buildPivotPrintTableHTML();
+        html += `
+          <div class="print-page-break pt-2">
+            <h3 class="text-[11px] font-extrabold uppercase text-slate-800 border-l-4 border-amber-500 pl-2 mb-3">
+              Análisis Gráfico de Producción
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="border border-slate-300 rounded p-2">
+                <div class="text-[9.5px] font-bold text-slate-800 mb-1 uppercase">1. Evolución Diaria de Producción</div>
+                <img src="${getChartSnapshotDataURL(chartDaily)}" class="w-full h-44 object-contain bg-[#112236] rounded" />
+              </div>
+              <div class="border border-slate-300 rounded p-2">
+                <div class="text-[9.5px] font-bold text-slate-800 mb-1 uppercase">2. Distribución por Profesión</div>
+                <img src="${getChartSnapshotDataURL(chartPie)}" class="w-full h-44 object-contain bg-[#112236] rounded" />
+              </div>
+              <div class="border border-slate-300 rounded p-2">
+                <div class="text-[9.5px] font-bold text-slate-800 mb-1 uppercase">3. Top Personal con Mayor Producción</div>
+                <img src="${getChartSnapshotDataURL(chartTop)}" class="w-full h-44 object-contain bg-[#112236] rounded" />
+              </div>
+              <div class="border border-slate-300 rounded p-2">
+                <div class="text-[9.5px] font-bold text-slate-800 mb-1 uppercase">4. Pacientes vs Total Atenciones por EESS</div>
+                <img src="${getChartSnapshotDataURL(chartCompare)}" class="w-full h-44 object-contain bg-[#112236] rounded" />
+              </div>
+            </div>
+          </div>
+        `;
+        html += buildA4FooterHTML();
+      }
+
+      sheet.innerHTML = html;
     }
   </script>
 
