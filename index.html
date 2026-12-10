@@ -217,7 +217,7 @@
           <i class="fa-solid fa-file-excel text-sm"></i> Exportar Excel
         </button>
         <button onclick="loadInitialDemoData()" class="inline-flex items-center gap-2 px-3 py-2 bg-dashboard-card hover:bg-dashboard-hover border border-dashboard-border text-slate-300 text-xs font-medium rounded-lg shadow transition" title="Recargar datos del repositorio">
-          <i class="fa-solid fa-rotate-left"></i> Recargar
+          <i class="fa-solid fa-rotate-left"></i> Recargar Datos
         </button>
       </div>
     </div>
@@ -225,88 +225,69 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Top Excel File Drag & Drop Loader & Controls -->
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
-      
-      <!-- Excel File Uploader (1/4) -->
-      <div class="lg:col-span-1 bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex flex-col justify-between">
-        <div>
-          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
-            <span><i class="fa-solid fa-file-arrow-up text-amberAccent-500 mr-1.5"></i> Cargar Archivo Excel</span>
-            <span class="text-[10px] text-slate-400 font-normal">.xlsx / .xls</span>
-          </label>
-          
-          <div id="dropZone" class="border-2 border-dashed border-dashboard-border hover:border-amberAccent-500 bg-dashboard-card/50 hover:bg-dashboard-card rounded-lg p-3 text-center cursor-pointer transition flex flex-col items-center justify-center min-h-[90px]">
-            <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleFileSelect(event)">
-            <i class="fa-solid fa-cloud-arrow-up text-2xl text-amberAccent-500 mb-1"></i>
-            <p class="text-xs text-slate-300 font-medium">Arrastra tu <span class="font-semibold text-amberAccent-400">PRODUCCION_SQL_DIA.xlsx</span></p>
-            <p class="text-[10px] text-slate-400 mt-0.5">o haz clic para examinar manual</p>
-          </div>
-        </div>
-        <div id="fileStatus" class="mt-2 text-[11px] text-slate-400 truncate flex items-center gap-1.5 border-t border-dashboard-border pt-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Datos activos: <span id="fileNameDisplay" class="font-medium text-slate-200">Cargando Excel automático...</span>
+    <!-- Interactive Filters Section (Full Width) -->
+    <div class="bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex flex-col justify-between space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashboard-border pb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center">
+          <i class="fa-solid fa-filter text-amberAccent-500 mr-2"></i> Filtros de Segmentación de Datos
+        </span>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+            Fuente: <span id="fileNameDisplay" class="font-medium text-slate-200">PRODUCCION_SQL_DIA.xlsx</span>
+          </span>
+          <span class="text-amberAccent-400 font-semibold bg-dashboard-card px-2.5 py-0.5 rounded-full border border-dashboard-border" id="recordCountBadge">0 Registros procesados</span>
         </div>
       </div>
 
-      <!-- Interactive Filters (3/4) -->
-      <div class="lg:col-span-3 bg-dashboard-panel p-4 rounded-xl shadow-sm border border-dashboard-border flex flex-col justify-between space-y-3">
-        <div class="flex items-center justify-between border-b border-dashboard-border pb-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center">
-            <i class="fa-solid fa-filter text-amberAccent-500 mr-2"></i> Filtros de Segmentación de Datos
-          </span>
-          <span class="text-xs text-amberAccent-400 font-semibold bg-dashboard-card px-2.5 py-0.5 rounded-full border border-dashboard-border" id="recordCountBadge">0 Registros procesados</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <!-- Filter: EESS -->
-          <div>
-            <label for="filterEess" class="block text-xs font-semibold text-slate-400 mb-1">ESTABLECIMIENTO DE SALUD</label>
-            <div class="relative">
-              <select id="filterEess" onchange="applyFiltersAndRender()" class="w-full bg-dashboard-card border border-dashboard-border text-slate-100 text-xs rounded-lg focus:ring-amberAccent-500 focus:border-amberAccent-500 p-2 pr-8 appearance-none font-medium">
-                <option value="ALL">-- TODOS LOS ESTABLECIMIENTOS --</option>
-              </select>
-              <i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-xs text-slate-400 pointer-events-none"></i>
-            </div>
-          </div>
-
-          <!-- Filter: Profession -->
-          <div>
-            <label for="filterProfession" class="block text-xs font-semibold text-slate-400 mb-1">PROFESIÓN / ESPECIALIDAD</label>
-            <div class="relative">
-              <select id="filterProfession" onchange="applyFiltersAndRender()" class="w-full bg-dashboard-card border border-dashboard-border text-slate-100 text-xs rounded-lg focus:ring-amberAccent-500 focus:border-amberAccent-500 p-2 pr-8 appearance-none font-medium">
-                <option value="ALL">-- TODAS LAS PROFESIONES --</option>
-              </select>
-              <i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-xs text-slate-400 pointer-events-none"></i>
-            </div>
-          </div>
-
-          <!-- Filter: Staff Search -->
-          <div>
-            <label for="searchStaff" class="block text-xs font-semibold text-slate-400 mb-1">BUSCAR PERSONAL DE SALUD</label>
-            <div class="relative">
-              <input type="text" id="searchStaff" oninput="applyFiltersAndRender()" placeholder="Nombre del profesional..." class="w-full bg-dashboard-card border border-dashboard-border text-slate-100 text-xs rounded-lg focus:ring-amberAccent-500 focus:border-amberAccent-500 p-2 pl-8 font-medium">
-              <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-xs text-slate-400"></i>
-            </div>
-          </div>
-        </div>
-
-        <!-- Excel-Like Month & Year Timeline Filter -->
-        <div class="bg-dashboard-card p-2 rounded-lg border border-dashboard-border flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center space-x-2">
-            <span class="text-[11px] font-bold text-slate-300 uppercase flex items-center">
-              <i class="fa-solid fa-calendar-days text-amberAccent-500 mr-1.5"></i> FECHA_ATENCION:
-            </span>
-            <select id="filterYear" onchange="applyFiltersAndRender()" class="bg-dashboard-panel border border-dashboard-border text-xs rounded px-2 py-0.5 font-bold text-amberAccent-400">
-              <!-- Dynamically populated -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <!-- Filter: EESS -->
+        <div>
+          <label for="filterEess" class="block text-xs font-semibold text-slate-400 mb-1">ESTABLECIMIENTO DE SALUD</label>
+          <div class="relative">
+            <select id="filterEess" onchange="applyFiltersAndRender()" class="w-full bg-dashboard-card border border-dashboard-border text-slate-100 text-xs rounded-lg focus:ring-amberAccent-500 focus:border-amberAccent-500 p-2 pr-8 appearance-none font-medium">
+              <option value="ALL">-- TODOS LOS ESTABLECIMIENTOS --</option>
             </select>
-          </div>
-
-          <!-- Months Bar (Excel Timeline Style) -->
-          <div class="flex items-center overflow-x-auto space-x-1 py-0.5 text-xs" id="monthSelectorContainer">
-            <!-- Buttons for ENE, FEB, MAR, etc. dynamically rendered -->
+            <i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-xs text-slate-400 pointer-events-none"></i>
           </div>
         </div>
 
+        <!-- Filter: Profession -->
+        <div>
+          <label for="filterProfession" class="block text-xs font-semibold text-slate-400 mb-1">PROFESIÓN / ESPECIALIDAD</label>
+          <div class="relative">
+            <select id="filterProfession" onchange="applyFiltersAndRender()" class="w-full bg-dashboard-card border border-dashboard-border text-slate-100 text-xs rounded-lg focus:ring-amberAccent-500 focus:border-amberAccent-500 p-2 pr-8 appearance-none font-medium">
+              <option value="ALL">-- TODAS LAS PROFESIONES --</option>
+            </select>
+            <i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-xs text-slate-400 pointer-events-none"></i>
+          </div>
+        </div>
+
+        <!-- Filter: Staff Search -->
+        <div>
+          <label for="searchStaff" class="block text-xs font-semibold text-slate-400 mb-1">BUSCAR PERSONAL DE SALUD</label>
+          <div class="relative">
+            <input type="text" id="searchStaff" oninput="applyFiltersAndRender()" placeholder="Nombre del profesional..." class="w-full bg-dashboard-card border border-dashboard-border text-slate-100 text-xs rounded-lg focus:ring-amberAccent-500 focus:border-amberAccent-500 p-2 pl-8 font-medium">
+            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-xs text-slate-400"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Excel-Like Month & Year Timeline Filter -->
+      <div class="bg-dashboard-card p-2 rounded-lg border border-dashboard-border flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center space-x-2">
+          <span class="text-[11px] font-bold text-slate-300 uppercase flex items-center">
+            <i class="fa-solid fa-calendar-days text-amberAccent-500 mr-1.5"></i> FECHA_ATENCION:
+          </span>
+          <select id="filterYear" onchange="applyFiltersAndRender()" class="bg-dashboard-panel border border-dashboard-border text-xs rounded px-2 py-0.5 font-bold text-amberAccent-400">
+            <!-- Dynamically populated -->
+          </select>
+        </div>
+
+        <!-- Months Bar (Excel Timeline Style) -->
+        <div class="flex items-center overflow-x-auto space-x-1 py-0.5 text-xs" id="monthSelectorContainer">
+          <!-- Buttons for ENE, FEB, MAR, etc. dynamically rendered -->
+        </div>
       </div>
     </div>
 
@@ -624,12 +605,12 @@
     // AUTOMATIC INITIALIZATION (PRODUCCION_SQL_DIA.xlsx)
     // ==========================================
     window.addEventListener('DOMContentLoaded', () => {
-      setupDropZone();
       loadInitialDemoData();
     });
 
     function loadInitialDemoData() {
-      document.getElementById('fileNameDisplay').textContent = "Cargando PRODUCCION_SQL_DIA.xlsx...";
+      const displayEl = document.getElementById('fileNameDisplay');
+      if (displayEl) displayEl.textContent = "Cargando PRODUCCION_SQL_DIA.xlsx...";
 
       fetch('./PRODUCCION_SQL_DIA.xlsx')
         .then(response => {
@@ -643,11 +624,11 @@
           const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
 
           processParsedRows(jsonRows);
-          document.getElementById('fileNameDisplay').textContent = "PRODUCCION_SQL_DIA.xlsx (Automático)";
+          if (displayEl) displayEl.textContent = "PRODUCCION_SQL_DIA.xlsx";
         })
         .catch(err => {
-          console.warn("No se pudo cargar de forma automática, esperando carga manual:", err);
-          document.getElementById('fileNameDisplay').textContent = "Selecciona o arrastra un Excel";
+          console.warn("No se pudo cargar PRODUCCION_SQL_DIA.xlsx:", err);
+          if (displayEl) displayEl.textContent = "PRODUCCION_SQL_DIA.xlsx (no disponible)";
         });
     }
 
@@ -727,70 +708,6 @@
 
       populateFilterDropdowns();
       applyFiltersAndRender();
-    }
-
-    // ==========================================
-    // EXCEL FILE READER (MANUAL OVERRIDE)
-    // ==========================================
-    function setupDropZone() {
-      const dropZone = document.getElementById('dropZone');
-      
-      dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.classList.add('border-amberAccent-500', 'bg-dashboard-card');
-      });
-
-      dropZone.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('border-amberAccent-500', 'bg-dashboard-card');
-      });
-
-      dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('border-amberAccent-500', 'bg-dashboard-card');
-        if (e.dataTransfer.files.length > 0) {
-          processExcelFile(e.dataTransfer.files[0]);
-        }
-      });
-
-      dropZone.addEventListener('click', () => {
-        document.getElementById('excelFileInput').click();
-      });
-    }
-
-    function handleFileSelect(event) {
-      const file = event.target.files[0];
-      if (file) {
-        processExcelFile(file);
-      }
-    }
-
-    function processExcelFile(file) {
-      document.getElementById('fileNameDisplay').textContent = file.name;
-      const reader = new FileReader();
-
-      reader.onload = function(e) {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const firstSheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[firstSheetName];
-          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-
-          if (jsonRows.length === 0) {
-            alert("El archivo Excel no contiene filas válidas.");
-            return;
-          }
-
-          processParsedRows(jsonRows);
-
-        } catch (err) {
-          console.error(err);
-          alert("Error al leer el archivo Excel. Asegúrese de usar un formato válido .xlsx");
-        }
-      };
-
-      reader.readAsArrayBuffer(file);
     }
 
     // ==========================================
@@ -1255,7 +1172,6 @@
       const modal = document.getElementById('printPreviewModal');
       modal.classList.remove('hidden');
 
-      // Selección inteligente de orientación inicial según el tipo de cuadro
       if (target === 'PIVOT_TABLE' || target === 'FULL_REPORT') {
         setPrintOrientation('landscape');
       } else {
@@ -1295,7 +1211,6 @@
       window.print();
     }
 
-    // Genera una imagen nítida con fondo claro a partir de un gráfico Chart.js
     function getChartSnapshotDataURL(chartInstance) {
       if (!chartInstance || !chartInstance.canvas) return '';
       const srcCanvas = chartInstance.canvas;
@@ -1304,7 +1219,6 @@
       tempCanvas.height = srcCanvas.height;
       const tCtx = tempCanvas.getContext('2d');
 
-      // Fondo oscuro elegante igual al del dashboard para conservar contraste de textos claros
       tCtx.fillStyle = '#112236';
       tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
       tCtx.drawImage(srcCanvas, 0, 0);
@@ -1312,7 +1226,6 @@
       return tempCanvas.toDataURL('image/png', 1.0);
     }
 
-    // Construye el encabezado institucional y bloque de filtros activos
     function buildA4HeaderHTML(reportTitle, subtitle) {
       const eessLabel = selectedEess === "ALL" ? "TODOS LOS ESTABLECIMIENTOS (MICRORED)" : selectedEess;
       const profLabel = selectedProfession === "ALL" ? "TODAS LAS PROFESIONES" : selectedProfession;
@@ -1325,7 +1238,6 @@
       const timeGenerated = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
 
       return `
-        <!-- Encabezado Institucional -->
         <div class="border-b-2 border-slate-900 pb-2.5 mb-3 flex justify-between items-start">
           <div>
             <div class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">
@@ -1346,7 +1258,6 @@
           </div>
         </div>
 
-        <!-- Caja de Filtros Aplicados -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-100 border border-slate-300 rounded p-2 mb-4 text-[9.5px]">
           <div>
             <span class="block text-[8px] font-bold text-slate-500 uppercase">Establecimiento (EESS):</span>
